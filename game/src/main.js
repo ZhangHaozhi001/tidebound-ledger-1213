@@ -30,6 +30,7 @@ let shop = null;
 let rest = null;
 let event = null;
 let eventResult = null;
+let pendingScreen = null;
 let modal = null;
 let ui = { selectedUid: null, selectedFlask: null, log: [] };
 let fightNode = null;
@@ -40,7 +41,7 @@ function loadMeta() {
              ...JSON.parse(localStorage.getItem(META_KEY) || '{}') };
   } catch { return { runs: 0, wins: 0, best: 0, stormUnlocked: 0, muted: false }; }
 }
-function saveMeta() { localStorage.setItem(META_KEY, JSON.stringify(meta)); }
+function saveMeta() { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch { /* private mode */ } }
 
 function newRun(seedText, storm) {
   const seed = seedFromText(seedText);
@@ -65,10 +66,11 @@ function newRun(seedText, storm) {
 
 function saveRun() {
   if (!run || screen === 'end') { localStorage.removeItem(SAVE_KEY); return; }
+  if (screen !== 'map') return; // checkpoint is the map before a node
   const snapshot = {
     run: { ...run, chart: run.chart },
     rngState: rng.state(),
-    screen: screen === 'combat' ? 'map' : screen,
+    screen: 'map',
     uidFloor: Math.max(...run.deck.map((c) => c.uid), 1) + 1,
   };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot)); } catch { /* full disk, sail on */ }
@@ -77,7 +79,14 @@ function saveRun() {
 function loadSaved() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    const r = saved && saved.run;
+    const valid = r && Array.isArray(r.deck) && Array.isArray(r.relics) &&
+      r.chart && Array.isArray(r.chart.floors) && r.chart.nodes &&
+      typeof r.hp === 'number' && typeof r.gold === 'number';
+    if (!valid) { localStorage.removeItem(SAVE_KEY); return null; }
+    return saved;
   } catch { return null; }
 }
 
@@ -157,7 +166,11 @@ function playEvents(events) {
       default: break;
     }
   }
-  const kills = events.filter((e) => e.type === 'drawOnKill').length;
+  const logEl = document.getElementById('combat-log');
+  if (logEl) logEl.innerHTML = ui.log.slice(-4).map((line) =>
+    `<p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</p>`).join('');
+  const kills = run.relics.includes('widowcoin')
+    ? events.filter((e) => e.type === 'foeDown').length : 0;
   if (kills && fight && !fight.over) {
     drawCards(fight, kills, rng, []);
     logLine('The Widow\'s Coin glints: draw a card.');
@@ -289,10 +302,11 @@ function endRun(won) {
 }
 
 function selectCard(uid) {
+  if (!fight || fight.over) return;
   const card = fight.hand.find((c) => c.uid === uid);
   if (!card) return;
   const view = cardView(card);
-  if (view.cost > fight.oil) { logLine('Not enough Oil.'); sfx.refuse(); render(); return; }
+  if (view.cost > fight.oil) { ui.selectedUid = null; logLine('Not enough Oil.'); sfx.refuse(); render(); return; }
   ui.selectedFlask = null;
   if (needsTarget(view)) {
     ui.selectedUid = ui.selectedUid === uid ? null : uid;
@@ -310,6 +324,12 @@ function selectCard(uid) {
 
 function targetFoe(index) {
   if (screen !== 'combat' || fight.over) return;
+  if (!fight.foes[index] || fight.foes[index].hp <= 0) {
+    logLine('That foe is already under. Choose another.');
+    sfx.refuse();
+    render();
+    return;
+  }
   if (ui.selectedUid != null) {
     const uid = ui.selectedUid;
     ui.selectedUid = null;
@@ -324,6 +344,8 @@ function targetFoe(index) {
 }
 
 function useFlask(index, targetIndex = null) {
+  if (!fight || fight.over) return;
+  if (targetIndex != null && (!fight.foes[targetIndex] || fight.foes[targetIndex].hp <= 0)) return;
   const id = run.flasks[index];
   if (!id) return;
   const flask = FLASKS.find((f) => f.id === id);
@@ -345,8 +367,11 @@ function useFlask(index, targetIndex = null) {
 }
 
 function settleFight() {
-  if (!fight || !fight.over) { render(); return; }
+  if (!fight || !fight.over || fight.settled) return;
+  fight.settled = true;
+  const settledFight = fight;
   setTimeout(() => {
+    if (fight !== settledFight) return;
     if (fight.won) afterFight();
     else { run.wonRun = false; endRun(false); return; }
     saveRun();
@@ -376,12 +401,12 @@ function applyEventEffects(effects) {
     if (effect.cardChoice) {
       reward = { gold: 0, choices: rewardChoices(rng, run.act, 3), relic: null, flask: null, boss: false };
       fightNode = { kind: 'event' };
-      screen = 'reward';
+      pendingScreen = 'reward';
     }
     if (effect.removeCard) {
       shop = { cards: [], relic: null, relicSold: true, flasks: [], removalPrice: 0,
                removalUsed: false, removing: true, freeRemoval: true };
-      screen = 'shop';
+      pendingScreen = 'shop';
     }
   }
   return notes;
@@ -458,8 +483,12 @@ const actions = {
     shop.removing = true;
     render();
   },
+  'cancel-removal': () => { shop.removing = false; render(); },
   'confirm-removal': (arg) => {
     const uid = Number(arg);
+    if (!shop.removing || shop.removalUsed) return;
+    if (!run.deck.some((c) => c.uid === uid)) return;
+    if (run.deck.length <= 5) { shop.removing = false; render(); return; }
     if (!shop.freeRemoval) {
       if (run.gold < shop.removalPrice) return;
       run.gold -= shop.removalPrice;
@@ -490,19 +519,24 @@ const actions = {
   'event-choice': (arg) => {
     const choice = event.choices[Number(arg)];
     run.stats.events += 1;
+    let notes = [];
     if (choice.odds != null) {
       const won = rng() < choice.odds;
       eventResult = won ? choice.win : choice.lose;
-      applyEventEffects(won ? choice.effects : choice.loseEffects || []);
+      notes = applyEventEffects(won ? choice.effects : choice.loseEffects || []);
     } else {
       eventResult = choice.result;
-      applyEventEffects(choice.effects);
+      notes = applyEventEffects(choice.effects);
     }
+    if (notes.length) eventResult += ` (${notes.join(', ')})`;
     if (run.hp <= 0) { run.wonRun = false; endRun(false); return; }
-    if (screen === 'event') render();
-    else { saveRun(); render(); }
+    render();
   },
-  'event-done': () => { screen = 'map'; saveRun(); render(); },
+  'event-done': () => {
+    screen = pendingScreen || 'map';
+    pendingScreen = null;
+    saveRun(); render();
+  },
   'view-deck': () => {
     modal = { title: 'Your ledger (deck)', cards: [...run.deck].sort((a, b) => cardView(a).name.localeCompare(cardView(b).name)) };
     render();
@@ -520,12 +554,23 @@ const actions = {
 app.addEventListener('click', (event) => {
   const el = event.target.closest('[data-action]');
   if (!el || el.disabled) return;
+  if (el.classList.contains('modal-backdrop') && event.target !== el) return;
   const action = actions[el.dataset.action];
   if (action) action(el.dataset.arg, el);
 });
 
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') { modal = null; ui.selectedUid = null; render(); return; }
+  if (event.repeat) return;
+  if (event.key === 'Escape') {
+    modal = null; ui.selectedUid = null; ui.selectedFlask = null; render(); return;
+  }
+  const foeEl = event.target.closest ? event.target.closest('.foe') : null;
+  if (foeEl && (event.key === 'Enter' || event.key === ' ') &&
+      (ui.selectedUid != null || ui.selectedFlask != null)) {
+    event.preventDefault();
+    targetFoe(Number(foeEl.dataset.arg));
+    return;
+  }
   if (screen !== 'combat' || modal) {
     if ((event.key === 'd' || event.key === 'D') && run && screen !== 'title') actions['view-deck']();
     return;
@@ -536,7 +581,7 @@ document.addEventListener('keydown', (event) => {
   } else if (event.key === 'd' || event.key === 'D') {
     actions['view-deck']();
   } else {
-    const n = Number(event.key);
+    const n = event.key === '0' ? 10 : Number(event.key);
     if (n >= 1 && n <= fight.hand.length) selectCard(fight.hand[n - 1].uid);
   }
 });

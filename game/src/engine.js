@@ -78,7 +78,8 @@ export function rollIntent(foe, rng) {
 export function beginTurn(run, fight, rng, events) {
   fight.turn += 1;
   fight.firstAttackDone = false;
-  fight.shelter = 0;
+  if (fight.turn > 1) fight.shelter = 0;
+  fight.bellWard = false;
   fight.oil = fight.maxOil + fight.engineOil + fight.nextOil;
   fight.nextOil = 0;
   if (fight.turn === 1 && run.relics.includes('brasskey')) fight.oil += 1;
@@ -183,9 +184,13 @@ export function applyOps(run, fight, ops, targetIndex, rng, events, sourceView =
     }
     if (sourceView && sourceView.kind === 'attack' && !fight.firstAttackDone) {
       fight.firstAttackDone = true;
-      if (run.relics.includes('emberbox') && target && target.hp > 0) {
-        target.ember += 2;
-        events.push({ type: 'status', foe: target.name, status: 'Ember', amount: 2 });
+      if (run.relics.includes('emberbox')) {
+        const marked = target && target.hp > 0 ? [target]
+          : fight.foes.filter((foe) => foe.hp > 0);
+        for (const foe of marked) {
+          foe.ember += 2;
+          events.push({ type: 'status', foe: foe.name, status: 'Ember', amount: 2 });
+        }
       }
     }
   }
@@ -217,6 +222,7 @@ export function healKeeper(run, amount, events) {
 export function endTurn(run, fight, rng) {
   const events = [];
   if (fight.over) return events;
+  if (fight.dimmed > 0) fight.dimmed -= 1;
   fight.discard.push(...fight.hand);
   fight.hand = [];
   for (const foe of fight.foes) {
@@ -240,7 +246,6 @@ export function endTurn(run, fight, rng) {
     if (foe.dimmed > 0) foe.dimmed -= 1;
     if (foe.hp > 0) rollIntent(foe, rng);
   }
-  if (fight.dimmed > 0) fight.dimmed -= 1;
   checkFightEnd(run, fight, rng, events);
   if (!fight.over) beginTurn(run, fight, rng, events);
   return events;
@@ -273,6 +278,10 @@ function foeAct(run, fight, foe, rng, events) {
 }
 
 function hitKeeper(run, fight, foe, base, events) {
+  if (fight.bellWard) {
+    events.push({ type: 'keeperDamage', foe: foe.name, amount: 0, blocked: base, foeIndex: fight.foes.indexOf(foe) });
+    return;
+  }
   let amount = base;
   if (foe.dimmed > 0) amount = Math.floor(amount * 0.75);
   const blocked = Math.min(fight.shelter, amount);
@@ -290,6 +299,7 @@ function hitKeeper(run, fight, foe, base, events) {
   }
   if (run.hp <= 0 && run.relics.includes('secondbell') && !fight.bellUsed) {
     fight.bellUsed = true;
+    fight.bellWard = true;
     run.hp = 1;
     events.push({ type: 'secondBell' });
   }
@@ -297,14 +307,14 @@ function hitKeeper(run, fight, foe, base, events) {
 
 export function checkFightEnd(run, fight, rng, events) {
   if (fight.over) return;
-  if (fight.foes.every((f) => f.hp <= 0)) {
-    fight.over = true;
-    fight.won = true;
-    events.push({ type: 'victory' });
-  } else if (run.hp <= 0) {
+  if (run.hp <= 0) {
     fight.over = true;
     fight.won = false;
     events.push({ type: 'defeat' });
+  } else if (fight.foes.every((f) => f.hp <= 0)) {
+    fight.over = true;
+    fight.won = true;
+    events.push({ type: 'victory' });
   }
 }
 

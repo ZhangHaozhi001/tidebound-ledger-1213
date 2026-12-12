@@ -143,16 +143,20 @@ export function pickEncounter(rng, act, kind, floor) {
   return group;
 }
 
-export function intentText(move) {
+export function intentText(move, foe = null) {
   if (!move) return '';
+  const might = foe ? foe.might : 0;
   switch (move.kind) {
-    case 'strike': return move.times > 1 ? `${move.amount} x ${move.times}` : `${move.amount}`;
+    case 'strike': {
+      const each = move.amount + might;
+      return move.times > 1 ? `${each} x ${move.times}` : `${each}`;
+    }
     case 'guard': return `Shelter ${move.amount}`;
     case 'swell': return `Might +${move.amount}`;
     case 'curse': return `Dimmed ${move.amount}`;
-    case 'douse': return `Douse + ${move.amount}`;
+    case 'douse': return `Douse + ${move.amount + might}`;
     case 'mend': return `Heal ${move.amount}`;
-    case 'charge': return 'Charging!';
+    case 'charge': return move.then ? `Charging ${move.then.amount + might}!` : 'Charging!';
     default: return move.label;
   }
 }

@@ -151,7 +151,7 @@ export function foeHtml(foe, index, targeting) {
       data-action="target-foe" data-arg="${index}" role="button" tabindex="0"
       title="${esc(foe.name)}: ${esc(foe.blurb)}">
     <div class="intent ${danger ? 'intent-danger' : ''}" title="Intent: ${esc(intent ? intent.label : '')}">
-      ${icon(intentIcon(intent), 18)}<span>${esc(intentText(intent))}</span>
+      ${icon(intentIcon(intent), 18)}<span>${esc(intentText(intent, foe))}</span>
       <small>${esc(intent ? intent.label : '')}</small>
     </div>
     ${foeArt(foe.shape, foe.hue)}
@@ -168,7 +168,7 @@ export function combatScreen(run, fight, ui) {
     action: 'select-card',
     selected: ui.selectedUid === card.uid,
     unplayable: cardView(card).cost > fight.oil,
-    keyHint: i + 1,
+    keyHint: i === 9 ? 0 : i + 1,
   })).join('');
   const flasks = run.flasks.map((id, i) => {
     const flask = FLASK_BY_ID[id];
@@ -248,7 +248,7 @@ export function shopScreen(run, shop) {
         { action: 'buy-card', arg: i, price: item.price, disabled: run.gold < item.price })).join('');
   const relic = shop.relic && !shop.relicSold ? RELIC_BY_ID[shop.relic] : null;
   const flasks = shop.flasks.map((item, i) => item.sold ? '' : `
-    <button class="shop-item" data-action="buy-flask" data-arg="${i}" ${run.gold < item.price ? 'disabled' : ''}>
+    <button class="shop-item" data-action="buy-flask" data-arg="${i}" ${run.gold < item.price || run.flasks.length >= 2 ? 'disabled' : ''}>
       ${icon(FLASK_BY_ID[item.id].icon, 20)} ${esc(FLASK_BY_ID[item.id].name)}
       <small>${esc(FLASK_BY_ID[item.id].text)}</small><b>${icon('coin', 13)} ${item.price}</b></button>`).join('');
   return `<main class="screen panel-screen">
@@ -266,7 +266,8 @@ export function shopScreen(run, shop) {
           ${icon('skull', 20)} Burn a card<small>Remove one card from your deck for good</small>
           <b>${icon('coin', 13)} ${shop.removalPrice}</b></button>
       </div>
-      ${shop.removing ? `<h3>Choose a card to burn</h3><div class="deck-grid">
+      ${shop.removing ? `<h3>Choose a card to burn</h3>
+        <button class="big-btn" data-action="cancel-removal">Keep my cards</button><div class="deck-grid">
         ${run.deck.map((card) => cardHtml(card, { action: 'confirm-removal', small: true })).join('')}</div>` : ''}
       <button class="big-btn primary" data-action="leave-shop">Sail on</button>
     </section>
@@ -283,8 +284,10 @@ export function restScreen(run, rest) {
       ${rest.mode === 'choose' ? `<div class="choice-row two">
         <button class="big-choice" data-action="rest-heal">${icon('cross', 26)}
           <b>Mend and rest</b><small>Heal ${heal} HP</small></button>
-        <button class="big-choice" data-action="rest-upgrade">${icon('flame', 26)}
-          <b>Hone a card</b><small>Upgrade one card permanently</small></button>
+        <button class="big-choice" data-action="rest-upgrade"
+          ${run.deck.some((c) => !c.upgraded) ? '' : 'disabled'}>${icon('flame', 26)}
+          <b>Hone a card</b><small>${run.deck.some((c) => !c.upgraded)
+            ? 'Upgrade one card permanently' : 'Every card already shines'}</small></button>
       </div>` : `<h3>Choose a card to hone</h3><div class="deck-grid">
         ${run.deck.filter((c) => !c.upgraded).map((card) =>
           cardHtml(card, { action: 'confirm-upgrade', small: true })).join('') ||
@@ -302,10 +305,16 @@ export function eventScreen(run, event, result) {
       <p class="event-body">${esc(event.body)}</p>
       ${result ? `<p class="event-result">${esc(result)}</p>
         <button class="big-btn primary" data-action="event-done">Back to the chart</button>`
-      : `<div class="event-choices">${event.choices.map((choice, i) =>
-          `<button class="big-choice wide-choice" data-action="event-choice" data-arg="${i}">
+      : `<div class="event-choices">${event.choices.map((choice, i) => {
+          const cost = Math.max(0, ...[...(choice.effects || []), ...(choice.loseEffects || [])]
+            .map((e) => (e.gold && e.gold < 0 ? -e.gold : 0)));
+          const afford = run.gold >= cost;
+          return `<button class="big-choice wide-choice" data-action="event-choice" data-arg="${i}"
+            ${afford ? '' : 'disabled'}>
             <b>${esc(choice.label)}</b>${choice.odds ? `<small>${Math.round(choice.odds * 100)}% chance</small>` : ''}
-          </button>`).join('')}</div>`}
+            ${afford ? '' : `<small>Needs ${cost} gold</small>`}
+          </button>`;
+        }).join('')}</div>`}
     </section>
   </main>`;
 }

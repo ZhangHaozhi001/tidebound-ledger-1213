@@ -271,7 +271,7 @@ function finishReward() {
       run.act = 2;
       run.chart = makeChart(rng, 2);
       run.currentNodeId = null;
-      run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * 0.35));
+      run.hp = Math.min(run.maxHp, run.hp + Math.round(run.maxHp * 0.5));
       screen = 'map';
       logLine('Act II: the Deep. The light must go further.');
     } else {
@@ -617,7 +617,7 @@ function stageShot(kind) {
     beginTurn(run, fight, rng, events);
     fight.foes[0].soaked = 2;
     fight.foes[0].ember = 4;
-    fight.foes[0].hp = 112;
+    fight.foes[0].hp = 96;
     screen = 'combat';
   } else {
     // cover: a mid-fight moment with two foes, intents up, hand fanned

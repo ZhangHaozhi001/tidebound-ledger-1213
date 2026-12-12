@@ -85,7 +85,7 @@ export const FOES = {
   },
   // ---- elites ------------------------------------------------------------
   kraken: {
-    name: 'Young Kraken', hp: [82, 94], hue: 265, shape: 'kraken', elite: true,
+    name: 'Young Kraken', hp: [74, 86], hue: 265, shape: 'kraken', elite: true,
     blurb: 'Young, for a kraken. The chart marks this water in red ink.',
     moves: [
       { kind: 'strike', amount: 6, times: 3, weight: 3, label: 'Three Arms' },
@@ -94,7 +94,7 @@ export const FOES = {
     ],
   },
   admiral: {
-    name: 'The Sunken Admiral', hp: [76, 88], hue: 190, shape: 'admiral', elite: true,
+    name: 'The Sunken Admiral', hp: [68, 80], hue: 190, shape: 'admiral', elite: true,
     blurb: 'He still inspects the fleet. The fleet is the sea floor.',
     moves: [
       { kind: 'strike', amount: 14, weight: 3, label: 'Broadside' },
@@ -104,17 +104,17 @@ export const FOES = {
   },
   // ---- bosses ------------------------------------------------------------
   bell: {
-    name: 'The Drowned Bell', hp: [118, 118], hue: 45, shape: 'bell', boss: true,
+    name: 'The Drowned Bell', hp: [102, 102], hue: 45, shape: 'bell', boss: true,
     blurb: 'It tolls for ships that have not sunk yet.',
     moves: [
       { kind: 'strike', amount: 12, weight: 3, label: 'Toll' },
       { kind: 'strike', amount: 5, times: 3, weight: 2, label: 'Peal' },
-      { kind: 'charge', then: { kind: 'strike', amount: 24, label: 'Funeral Toll' }, weight: 1, label: 'Drawing Breath' },
+      { kind: 'charge', then: { kind: 'strike', amount: 20, label: 'Funeral Toll' }, weight: 1, label: 'Drawing Breath' },
       { kind: 'guard', amount: 18, weight: 1, label: 'Bronze Skin' },
     ],
   },
   heart: {
-    name: 'Heart of the Maelstrom', hp: [172, 172], hue: 205, shape: 'heart', boss: true,
+    name: 'Heart of the Maelstrom', hp: [146, 146], hue: 205, shape: 'heart', boss: true,
     blurb: 'Every current on the chart bends toward this slow, wet drum.',
     moves: [
       { kind: 'strike', amount: 15, weight: 3, label: 'Surge' },

@@ -134,7 +134,18 @@ export function cardArt(view) {
   const sky = `hsl(${h} 65% 30%)`;
   const sea = `hsl(${h} 70% 20%)`;
   const glow = `hsl(${h} 90% 68%)`;
-  const motif = {
+  const lead = (view.ops && view.ops[0] && view.ops[0].op) || '';
+  const byOp = {
+    ember: `<path d="M54 8 q16 22 8 38 q-4 10 -14 12 q14 4 20 -8 q12 16 2 30 q-8 12 -22 10 q-18 -2 -22 -20 q-3 -16 10 -28 q-2 10 4 14 q-6 -22 14 -48Z" fill="${glow}"/>`,
+    soak: `<path d="M54 8 q24 30 24 48 a24 24 0 1 1 -48 0 q0 -18 24 -48Z" fill="none" stroke="${glow}" stroke-width="7"/><path d="M40 58 q14 10 28 0" stroke="${glow}" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+    soakAll: `<path d="M20 30 q17 -14 34 0 t34 0 M20 52 q17 -14 34 0 t34 0 M20 74 q17 -14 34 0 t34 0" stroke="${glow}" stroke-width="7" fill="none" stroke-linecap="round"/>`,
+    draw: `<rect x="26" y="18" width="42" height="58" rx="6" transform="rotate(-10 47 47)" fill="none" stroke="${glow}" stroke-width="6"/><rect x="42" y="14" width="42" height="58" rx="6" transform="rotate(9 63 43)" fill="${glow}" opacity="0.85"/>`,
+    mend: `<path d="M46 14 h16 v22 h22 v16 H62 v26 H46 V52 H24 V36 h22Z" fill="${glow}"/>`,
+    oil: `<path d="M54 10 l8 18 h-16Z M40 34 h28 l6 44 H34Z" fill="none" stroke="${glow}" stroke-width="6"/><circle cx="54" cy="56" r="9" fill="${glow}"/>`,
+    dim: `<circle cx="54" cy="46" r="26" fill="none" stroke="${glow}" stroke-width="7"/><path d="M66 26 a26 26 0 1 0 12 34 a20 20 0 0 1 -12 -34Z" fill="${glow}"/>`,
+    hitAll: `<path d="M14 66 L54 16 L94 66 M30 66 L54 34 L78 66" stroke="${glow}" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  };
+  const motif = byOp[lead] || {
     attack: `<path d="M18 62 L86 14 M74 8 l16 4 -4 16 M30 74 l12 12" stroke="${glow}" stroke-width="7" fill="none" stroke-linecap="round"/>`,
     skill: `<path d="M54 10 l30 12 v24 c0 20 -13 32 -30 40 c-17 -8 -30 -20 -30 -40 V22Z" fill="none" stroke="${glow}" stroke-width="7"/>`,
     power: `<circle cx="54" cy="46" r="17" fill="${glow}"/><path d="M54 8 v14 M54 70 v14 M16 46 h14 M78 46 h14 M27 19 l10 10 M71 73 l10 10 M81 19 L71 29 M37 73 L27 63" stroke="${glow}" stroke-width="6" stroke-linecap="round"/>`,

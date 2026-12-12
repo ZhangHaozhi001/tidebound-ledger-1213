@@ -214,7 +214,7 @@ button:disabled { cursor: default; opacity: 0.55; }
 .oil-pips i { width: 8px; height: 8px; border-radius: 50%; background: rgba(43,28,2,0.3); }
 .oil-pips i.lit { background: #fff3cf; box-shadow: 0 0 6px #fff3cf; }
 .hand { flex: 1; display: flex; justify-content: center; align-items: flex-end; min-height: 218px; }
-.hand .card { margin: 0 -7px; transform-origin: 50% 120%; }
+.hand .card { margin: 0 -3px; transform-origin: 50% 120%; }
 .hand .card:nth-child(odd) { transform: rotate(-2.2deg) translateY(5px); }
 .hand .card:nth-child(even) { transform: rotate(2deg) translateY(3px); }
 .hand .card:hover:not(:disabled), .hand .card.selected {
@@ -252,7 +252,7 @@ button:disabled { cursor: default; opacity: 0.55; }
   border: 2px solid #6e4c0e; color: #2b1c02;
 }
 .card-key { position: absolute; top: 5px; right: 8px; font-size: 11px; color: #8a7648; font-weight: bold; }
-.card-name { font-size: 15.5px; font-weight: bold; line-height: 1.12; min-height: 34px;
+.card-name { font-size: 14.5px; padding: 0 13px; font-weight: bold; line-height: 1.12; min-height: 34px;
   display: grid; place-items: center; padding: 0 4px; }
 .card-art { width: 100%; height: 74px; border-radius: 8px; border: 1.5px solid rgba(60,40,5,0.4); }
 .card-kind { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
